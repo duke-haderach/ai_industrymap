@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Industry Supply Chain Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #05070a;
+  --panel: #090d12;
+  --panel2: #0d1520;
+  --border: #162030;
+  --border2: #1e3045;
+  --c1: #a78bfa;   /* violet - silicon */
+  --c2: #f472b6;   /* pink - data */
+  --c3: #38bdf8;   /* sky - foundation models */
+  --c4: #fb923c;   /* orange - training infra */
+  --c5: #34d399;   /* emerald - inference */
+  --c6: #fbbf24;   /* amber - platforms/APIs */
+  --c7: #f87171;   /* red - applications */
+  --c8: #818cf8;   /* indigo - safety */
+  --c9: #e879f9;   /* fuchsia - capital/talent */
+  --text: #c8d8e8;
+  --muted: #3d5470;
+  --muted2: #6b8aaa;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* animated neural grid background */
+body::before{
+  content:'';
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(167,139,250,0.07) 0%, transparent 70%),
+    linear-gradient(rgba(167,139,250,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167,139,250,0.02) 1px, transparent 1px);
+  background-size:100% 100%, 40px 40px, 40px 40px;
+  pointer-events:none;
+}
+
+/* ─── HEADER ─── */
+.header{
+  position:relative;z-index:10;
+  padding:48px 32px 32px;
+  border-bottom:1px solid var(--border);
+  text-align:center;
+}
+.eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:5px;
+  color:var(--c1);text-transform:uppercase;
+  margin-bottom:14px;opacity:.8;
+}
+h1{
+  font-size:clamp(28px,5vw,56px);
+  font-weight:800;letter-spacing:-1.5px;
+  line-height:1.05;color:#fff;
+}
+h1 em{color:var(--c1);font-style:normal;}
+.subtitle{margin-top:10px;color:var(--muted2);font-size:15px;letter-spacing:.3px;}
+.stats-bar{
+  display:flex;justify-content:center;gap:48px;
+  margin-top:24px;flex-wrap:wrap;
+}
+.stat-val{font-family:'Space Mono',monospace;font-size:22px;color:var(--c1);font-weight:700;}
+.stat-lbl{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+
+/* ─── MAIN LAYOUT ─── */
+.main{
+  position:relative;z-index:10;
+  max-width:1500px;margin:0 auto;
+  padding:32px 20px 80px;
+  display:grid;
+  grid-template-columns:360px 1fr;
+  gap:28px;
+  align-items:start;
+}
+@media(max-width:960px){.main{grid-template-columns:1fr;}}
+
+/* ─── BRAIN PANEL ─── */
+.brain-panel{
+  position:sticky;top:24px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:20px 16px 16px;
+}
+.brain-title{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:3px;
+  color:var(--muted2);text-transform:uppercase;
+  margin-bottom:14px;text-align:center;
+}
+.brain-svg-wrap{display:flex;justify-content:center;}
+.brain-svg-wrap svg{width:100%;max-width:320px;}
+
+.brain-node{cursor:pointer;}
+.brain-node .node-bg{transition:filter .2s, opacity .2s;}
+.brain-node:hover .node-bg{filter:brightness(1.4);}
+.brain-node.active .node-bg{filter:brightness(1.6);}
+.brain-node .node-label{pointer-events:none;transition:opacity .2s;}
+
+.brain-hint{
+  text-align:center;font-size:11px;color:var(--muted);
+  font-family:'Space Mono',monospace;letter-spacing:1px;
+  margin-top:12px;
+  animation:pulse 2.5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.9}}
+
+/* signal pulse on SVG lines */
+@keyframes dash{to{stroke-dashoffset:-20;}}
+
+/* ─── TOOLTIP ─── */
+#tooltip{
+  position:fixed;z-index:1000;
+  width:390px;max-width:95vw;
+  background:#07111c;
+  border:1px solid var(--border2);
+  border-radius:6px;
+  box-shadow:0 20px 60px rgba(0,0,0,.8),0 0 0 1px rgba(167,139,250,.07);
+  pointer-events:none;
+  opacity:0;transform:translateY(8px) scale(.97);
+  transition:opacity .18s,transform .18s;
+  overflow:hidden;
+}
+#tooltip.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.tt-header{
+  padding:14px 16px 10px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.tt-icon{font-size:20px;}
+.tt-node-name{font-size:17px;font-weight:700;color:#fff;line-height:1.2;}
+.tt-layer-badge{
+  font-family:'Space Mono',monospace;font-size:9px;
+  letter-spacing:2px;padding:2px 7px;border-radius:3px;
+  margin-top:3px;display:inline-block;
+  background:rgba(167,139,250,.1);color:var(--c1);
+  border:1px solid rgba(167,139,250,.2);text-transform:uppercase;
+}
+.tt-body{padding:12px 16px;}
+.tt-section-label{
+  font-family:'Space Mono',monospace;font-size:9px;
+  letter-spacing:2px;color:var(--c4);text-transform:uppercase;margin-bottom:5px;
+}
+.tt-node-desc,.tt-layer-desc{
+  font-size:13px;color:var(--muted2);line-height:1.55;margin-bottom:12px;
+}
+.tt-table{width:100%;border-collapse:collapse;font-size:12px;}
+.tt-table th{
+  font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1.5px;
+  color:var(--muted);text-transform:uppercase;
+  padding:4px 8px;text-align:left;border-bottom:1px solid var(--border);
+}
+.tt-table td{
+  padding:5px 8px;color:var(--text);
+  border-bottom:1px solid rgba(22,32,48,.5);vertical-align:top;
+}
+.tt-table tr:last-child td{border-bottom:none;}
+.tt-ticker{
+  font-family:'Space Mono',monospace;font-size:10px;
+  color:var(--c1);background:rgba(167,139,250,.08);
+  padding:1px 5px;border-radius:2px;white-space:nowrap;
+  cursor:pointer;border:1px solid rgba(167,139,250,.2);
+  transition:background .15s,color .15s;
+}
+.tt-ticker:hover{background:rgba(167,139,250,.2);color:#fff;}
+.tt-ticker.pvt{color:var(--muted);background:rgba(61,84,112,.12);border-color:rgba(61,84,112,.3);cursor:default;}
+.tt-show-more{
+  display:block;width:100%;
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:1.5px;text-transform:uppercase;
+  background:transparent;border:1px solid var(--border2);
+  color:var(--muted2);padding:7px;margin-top:8px;
+  border-radius:3px;cursor:pointer;transition:all .15s;
+  pointer-events:auto;
+}
+.tt-show-more:hover{border-color:var(--c1);color:var(--c1);}
+.tt-extra{display:none;}
+.tt-extra.show{display:table-row-group;}
+
+/* ─── LAYERS COLUMN ─── */
+.layers-col{display:flex;flex-direction:column;gap:10px;}
+.ctrl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;}
+.ctrl-btn{
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:1.5px;text-transform:uppercase;
+  background:transparent;border:1px solid var(--border2);
+  color:var(--muted2);padding:6px 16px;border-radius:3px;
+  cursor:pointer;transition:all .15s;
+}
+.ctrl-btn:hover,.ctrl-btn.active{border-color:var(--c1);color:var(--c1);background:rgba(167,139,250,.05);}
+
+.layer{
+  border:1px solid var(--border);border-left:3px solid var(--c1);
+  background:var(--panel);border-radius:4px;overflow:hidden;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.layer-hdr{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 18px;cursor:pointer;user-select:none;
+  border-bottom:1px solid transparent;transition:background .15s,border-color .15s;
+}
+.layer-hdr:hover{background:rgba(255,255,255,.03);}
+.layer.open .layer-hdr{border-bottom-color:var(--border);}
+.layer-icon{font-size:19px;width:30px;text-align:center;flex-shrink:0;}
+.layer-meta{flex:1;min-width:0;}
+.layer-num{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);}
+.layer-title{font-size:16px;font-weight:700;color:#fff;}
+.layer-desc{font-size:12px;color:var(--muted);margin-top:1px;}
+.layer-mkt{font-family:'Space Mono',monospace;font-size:13px;color:var(--c5);text-align:right;flex-shrink:0;}
+.layer-mkt small{display:block;font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.chevron{width:17px;height:17px;flex-shrink:0;color:var(--muted);transition:transform .25s;}
+.layer.open .chevron{transform:rotate(180deg);}
+.layer-body{display:none;padding:14px 18px;flex-wrap:wrap;gap:10px;}
+.layer.open .layer-body{display:flex;}
+
+/* supplier card */
+.sc{
+  background:rgba(255,255,255,.025);border:1px solid var(--border);
+  border-radius:4px;padding:12px 14px;
+  flex:1 1 240px;min-width:200px;max-width:320px;
+  transition:background .15s,border-color .15s;
+}
+.sc:hover{background:rgba(255,255,255,.05);border-color:var(--border2);}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.sc-name{font-size:14px;font-weight:700;color:#fff;}
+.sc-country{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:1px;}
+.sc-ticker{
+  font-family:'Space Mono',monospace;font-size:10px;
+  padding:2px 6px;border-radius:2px;white-space:nowrap;flex-shrink:0;
+  background:rgba(167,139,250,.08);color:var(--c1);
+  border:1px solid rgba(167,139,250,.2);
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.sc-ticker:not(.pvt):hover{background:rgba(167,139,250,.2);color:#fff;}
+.sc-ticker:not(.pvt)::after{content:'↗';font-size:8px;margin-left:3px;opacity:.5;}
+.sc-ticker.pvt{background:rgba(61,84,112,.12);color:var(--muted);border-color:rgba(61,84,112,.3);cursor:default;}
+.sc-tags{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px;}
+.sc-tag{font-size:10px;padding:1px 5px;border-radius:2px;background:rgba(255,255,255,.05);color:var(--muted2);font-family:'Space Mono',monospace;}
+.sc-moat{font-size:12px;color:#6b8aaa;line-height:1.5;border-top:1px solid var(--border);padding-top:7px;}
+.sc-moat-lbl{font-family:'Space Mono',monospace;font-size:9px;color:var(--c4);letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:3px;}
+
+/* ─── STOCK CARD ─── */
+#stockCard{
+  position:fixed;z-index:2000;width:300px;
+  background:#06101a;
+  border:1px solid var(--border2);border-radius:8px;
+  box-shadow:0 20px 60px rgba(0,0,0,.85),0 0 0 1px rgba(167,139,250,.07);
+  pointer-events:none;opacity:0;
+  transform:translateY(6px) scale(.97);
+  transition:opacity .18s,transform .18s;overflow:hidden;
+}
+#stockCard.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+.sk-top{padding:13px 15px 9px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;}
+.sk-company{font-size:13px;font-weight:700;color:#fff;line-height:1.2;}
+.sk-ticker-lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--c1);margin-top:2px;}
+.sk-price{font-family:'Space Mono',monospace;font-size:17px;font-weight:700;color:#fff;text-align:right;}
+.sk-change{font-family:'Space Mono',monospace;font-size:11px;margin-top:2px;text-align:right;}
+.sk-change.up{color:#4dff91;}.sk-change.dn{color:#ff5555;}
+.sk-chart-wrap{height:68px;background:#040c14;}
+#skCanvas{display:block;width:100%;height:68px;}
+.sk-stats{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.sk-stat{padding:7px 14px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);}
+.sk-stat:nth-child(even){border-right:none;}
+.sk-stat:nth-last-child(-n+2){border-bottom:none;}
+.sk-stat-lbl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:2px;}
+.sk-stat-val{font-family:'Space Mono',monospace;font-size:11px;color:var(--text);font-weight:700;}
+.sk-footer{padding:5px 14px;font-family:'Space Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1px;border-top:1px solid var(--border);display:flex;justify-content:space-between;}
+.sk-loading{padding:28px 14px;text-align:center;font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;}
+.sk-error{padding:14px;font-family:'Space Mono',monospace;font-size:10px;color:#ff5555;line-height:1.6;}
+
+.footer{
+  position:relative;z-index:10;text-align:center;padding:20px;
+  color:var(--muted);font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:1px;border-top:1px solid var(--border);
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">// global technology intelligence — 2026</div>
+  <h1>AI Industry <em>Supply Chain</em> Map</h1>
+  <div class="subtitle">Silicon → Data → Models → Inference → Platforms → Applications — Full Stack</div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val">9</div><div class="stat-lbl">Layers</div></div>
+    <div class="stat"><div class="stat-val">70+</div><div class="stat-lbl">Companies</div></div>
+    <div class="stat"><div class="stat-val">$2T+</div><div class="stat-lbl">Combined Mkt Cap</div></div>
+    <div class="stat"><div class="stat-val">$1T+</div><div class="stat-lbl">TAM 2030E</div></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- LEFT: Brain Anatomy -->
+  <div class="brain-panel">
+    <div class="brain-title">// click to explore AI stack</div>
+    <div class="brain-svg-wrap">
+      <svg id="brainSvg" viewBox="0 0 320 580" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow-v"><feGaussianBlur stdDeviation="3" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+          <filter id="glow-s"><feGaussianBlur stdDeviation="2" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter>
+          <!-- gradient fills per layer -->
+          <radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#a78bfa" stop-opacity=".35"/><stop offset="100%" stop-color="#a78bfa" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f472b6" stop-opacity=".35"/><stop offset="100%" stop-color="#f472b6" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g3" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity=".35"/><stop offset="100%" stop-color="#38bdf8" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g4" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb923c" stop-opacity=".35"/><stop offset="100%" stop-color="#fb923c" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g5" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#34d399" stop-opacity=".35"/><stop offset="100%" stop-color="#34d399" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g6" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fbbf24" stop-opacity=".35"/><stop offset="100%" stop-color="#fbbf24" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g7" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f87171" stop-opacity=".35"/><stop offset="100%" stop-color="#f87171" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g8" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#818cf8" stop-opacity=".35"/><stop offset="100%" stop-color="#818cf8" stop-opacity=".06"/></radialGradient>
+          <radialGradient id="g9" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#e879f9" stop-opacity=".35"/><stop offset="100%" stop-color="#e879f9" stop-opacity=".06"/></radialGradient>
+        </defs>
+
+        <!-- ── SIGNAL FLOW LINES (background) ── -->
+        <g opacity=".18" stroke-dasharray="4 4" style="animation:dash 1.2s linear infinite">
+          <!-- vertical spine -->
+          <line x1="160" y1="58" x2="160" y2="530" stroke="#a78bfa" stroke-width="1"/>
+          <!-- branches -->
+          <line x1="80" y1="115" x2="160" y2="115" stroke="#f472b6" stroke-width=".8"/>
+          <line x1="240" y1="115" x2="160" y2="115" stroke="#f472b6" stroke-width=".8"/>
+          <line x1="60" y1="185" x2="160" y2="185" stroke="#38bdf8" stroke-width=".8"/>
+          <line x1="260" y1="185" x2="160" y2="185" stroke="#38bdf8" stroke-width=".8"/>
+          <line x1="55" y1="258" x2="160" y2="258" stroke="#fb923c" stroke-width=".8"/>
+          <line x1="265" y1="258" x2="160" y2="258" stroke="#fb923c" stroke-width=".8"/>
+          <line x1="60" y1="328" x2="160" y2="328" stroke="#34d399" stroke-width=".8"/>
+          <line x1="260" y1="328" x2="160" y2="328" stroke="#34d399" stroke-width=".8"/>
+          <line x1="70" y1="398" x2="160" y2="398" stroke="#fbbf24" stroke-width=".8"/>
+          <line x1="250" y1="398" x2="160" y2="398" stroke="#fbbf24" stroke-width=".8"/>
+          <line x1="80" y1="462" x2="160" y2="462" stroke="#f87171" stroke-width=".8"/>
+          <line x1="240" y1="462" x2="160" y2="462" stroke="#f87171" stroke-width=".8"/>
+        </g>
+
+        <!-- ═══════════════════════════════════════ -->
+        <!-- LAYER 1 — SILICON / COMPUTE -->
+        <!-- ═══════════════════════════════════════ -->
+        <g class="brain-node" data-node="silicon" tabindex="0">
+          <ellipse cx="160" cy="42" rx="82" ry="28" fill="url(#g1)" stroke="#a78bfa" stroke-width="1.2"/>
+          <!-- chip grid detail -->
+          <rect x="140" y="32" width="40" height="20" rx="3" fill="none" stroke="#a78bfa" stroke-width=".6" opacity=".5"/>
+          <line x1="150" y1="32" x2="150" y2="52" stroke="#a78bfa" stroke-width=".4" opacity=".4"/>
+          <line x1="160" y1="32" x2="160" y2="52" stroke="#a78bfa" stroke-width=".4" opacity=".4"/>
+          <line x1="170" y1="32" x2="170" y2="52" stroke="#a78bfa" stroke-width=".4" opacity=".4"/>
+          <line x1="140" y1="40" x2="180" y2="40" stroke="#a78bfa" stroke-width=".4" opacity=".4"/>
+          <line x1="140" y1="46" x2="180" y2="46" stroke="#a78bfa" stroke-width=".4" opacity=".4"/>
+          <!-- pins left/right -->
+          <line x1="78" y1="38" x2="88" y2="38" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <line x1="78" y1="42" x2="88" y2="42" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <line x1="78" y1="46" x2="88" y2="46" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <line x1="232" y1="38" x2="242" y2="38" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <line x1="232" y1="42" x2="242" y2="42" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <line x1="232" y1="46" x2="242" y2="46" stroke="#a78bfa" stroke-width=".8" opacity=".6"/>
+          <circle cx="160" cy="42" r="4" fill="#a78bfa" opacity=".8" filter="url(#glow-s)"/>
+          <text x="160" y="68" text-anchor="middle" fill="#a78bfa" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">SILICON / COMPUTE</text>
+        </g>
+
+        <!-- LAYER 2 — DATA -->
+        <g class="brain-node" data-node="data" tabindex="0">
+          <!-- left lobe -->
+          <ellipse cx="80" cy="115" rx="56" ry="26" fill="url(#g2)" stroke="#f472b6" stroke-width="1.2"/>
+          <!-- right lobe -->
+          <ellipse cx="240" cy="115" rx="56" ry="26" fill="url(#g2)" stroke="#f472b6" stroke-width="1.2"/>
+          <!-- data stream lines left -->
+          <line x1="46" y1="109" x2="110" y2="109" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <line x1="46" y1="114" x2="110" y2="114" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <line x1="46" y1="119" x2="110" y2="119" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <!-- data stream lines right -->
+          <line x1="210" y1="109" x2="274" y2="109" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <line x1="210" y1="114" x2="274" y2="114" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <line x1="210" y1="119" x2="274" y2="119" stroke="#f472b6" stroke-width=".5" opacity=".4"/>
+          <circle cx="80"  cy="115" r="5" fill="#f472b6" opacity=".8" filter="url(#glow-s)"/>
+          <circle cx="240" cy="115" r="5" fill="#f472b6" opacity=".8" filter="url(#glow-s)"/>
+          <text x="160" y="150" text-anchor="middle" fill="#f472b6" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">DATA LAYER</text>
+        </g>
+
+        <!-- LAYER 3 — FOUNDATION MODELS -->
+        <g class="brain-node" data-node="models" tabindex="0">
+          <!-- large central node -->
+          <ellipse cx="160" cy="188" rx="95" ry="32" fill="url(#g3)" stroke="#38bdf8" stroke-width="1.4"/>
+          <!-- transformer attention heads -->
+          <circle cx="118" cy="188" r="6" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".6"/>
+          <circle cx="138" cy="188" r="6" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".6"/>
+          <circle cx="158" cy="188" r="6" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".6"/>
+          <circle cx="178" cy="188" r="6" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".6"/>
+          <circle cx="198" cy="188" r="6" fill="none" stroke="#38bdf8" stroke-width=".8" opacity=".6"/>
+          <!-- left satellite -->
+          <ellipse cx="46" cy="188" rx="30" ry="18" fill="url(#g3)" stroke="#38bdf8" stroke-width=".8" opacity=".7"/>
+          <!-- right satellite -->
+          <ellipse cx="274" cy="188" rx="30" ry="18" fill="url(#g3)" stroke="#38bdf8" stroke-width=".8" opacity=".7"/>
+          <circle cx="160" cy="188" r="7" fill="#38bdf8" opacity=".9" filter="url(#glow-v)"/>
+          <text x="160" y="232" text-anchor="middle" fill="#38bdf8" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">FOUNDATION MODELS</text>
+        </g>
+
+        <!-- LAYER 4 — TRAINING INFRA -->
+        <g class="brain-node" data-node="training" tabindex="0">
+          <!-- GPU cluster grid -->
+          <rect x="50" y="245" width="220" height="44" rx="8" fill="url(#g4)" stroke="#fb923c" stroke-width="1.2"/>
+          <!-- cluster cells -->
+          <rect x="62"  y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <rect x="90"  y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <rect x="118" y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <rect x="146" y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <rect x="174" y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <rect x="202" y="254" width="22" height="26" rx="3" fill="none" stroke="#fb923c" stroke-width=".7" opacity=".6"/>
+          <!-- interconnect lines -->
+          <line x1="84"  y1="267" x2="90"  y2="267" stroke="#fb923c" stroke-width=".6" opacity=".5"/>
+          <line x1="112" y1="267" x2="118" y2="267" stroke="#fb923c" stroke-width=".6" opacity=".5"/>
+          <line x1="140" y1="267" x2="146" y2="267" stroke="#fb923c" stroke-width=".6" opacity=".5"/>
+          <line x1="168" y1="267" x2="174" y2="267" stroke="#fb923c" stroke-width=".6" opacity=".5"/>
+          <line x1="196" y1="267" x2="202" y2="267" stroke="#fb923c" stroke-width=".6" opacity=".5"/>
+          <text x="160" y="304" text-anchor="middle" fill="#fb923c" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">TRAINING INFRA</text>
+        </g>
+
+        <!-- LAYER 5 — INFERENCE / DEPLOYMENT -->
+        <g class="brain-node" data-node="inference" tabindex="0">
+          <!-- three nodes + connections -->
+          <ellipse cx="90"  cy="330" rx="52" ry="22" fill="url(#g5)" stroke="#34d399" stroke-width="1.1"/>
+          <ellipse cx="230" cy="330" rx="52" ry="22" fill="url(#g5)" stroke="#34d399" stroke-width="1.1"/>
+          <!-- center bridge -->
+          <rect x="130" y="322" width="60" height="16" rx="8" fill="url(#g5)" stroke="#34d399" stroke-width=".8"/>
+          <circle cx="90"  cy="330" r="5" fill="#34d399" opacity=".85" filter="url(#glow-s)"/>
+          <circle cx="230" cy="330" r="5" fill="#34d399" opacity=".85" filter="url(#glow-s)"/>
+          <circle cx="160" cy="330" r="4" fill="#34d399" opacity=".7"/>
+          <text x="160" y="364" text-anchor="middle" fill="#34d399" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">INFERENCE</text>
+        </g>
+
+        <!-- LAYER 6 — PLATFORMS & APIs -->
+        <g class="brain-node" data-node="platforms" tabindex="0">
+          <!-- hexagonal platform nodes -->
+          <polygon points="160,383 185,397 185,424 160,438 135,424 135,397" fill="url(#g6)" stroke="#fbbf24" stroke-width="1.2"/>
+          <!-- left mini -->
+          <polygon points="88,392 104,401 104,420 88,429 72,420 72,401" fill="url(#g6)" stroke="#fbbf24" stroke-width=".9" opacity=".75"/>
+          <!-- right mini -->
+          <polygon points="232,392 248,401 248,420 232,429 216,420 216,401" fill="url(#g6)" stroke="#fbbf24" stroke-width=".9" opacity=".75"/>
+          <!-- connections -->
+          <line x1="104" y1="410" x2="135" y2="410" stroke="#fbbf24" stroke-width=".7" opacity=".5"/>
+          <line x1="185" y1="410" x2="216" y2="410" stroke="#fbbf24" stroke-width=".7" opacity=".5"/>
+          <circle cx="160" cy="410" r="5" fill="#fbbf24" opacity=".9" filter="url(#glow-s)"/>
+          <text x="160" y="450" text-anchor="middle" fill="#fbbf24" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">PLATFORMS &amp; APIs</text>
+        </g>
+
+        <!-- LAYER 7 — APPLICATIONS -->
+        <g class="brain-node" data-node="applications" tabindex="0">
+          <!-- wide fan of app nodes -->
+          <circle cx="80"  cy="480" r="20" fill="url(#g7)" stroke="#f87171" stroke-width="1"/>
+          <circle cx="130" cy="472" r="20" fill="url(#g7)" stroke="#f87171" stroke-width="1"/>
+          <circle cx="190" cy="472" r="20" fill="url(#g7)" stroke="#f87171" stroke-width="1"/>
+          <circle cx="240" cy="480" r="20" fill="url(#g7)" stroke="#f87171" stroke-width="1"/>
+          <!-- connection arcs -->
+          <path d="M98,472 Q115,462 112,472" fill="none" stroke="#f87171" stroke-width=".7" opacity=".5"/>
+          <path d="M148,468 Q160,460 170,468" fill="none" stroke="#f87171" stroke-width=".7" opacity=".5"/>
+          <path d="M208,472 Q222,462 220,472" fill="none" stroke="#f87171" stroke-width=".7" opacity=".5"/>
+          <circle cx="80"  cy="480" r="4" fill="#f87171" opacity=".85"/>
+          <circle cx="130" cy="472" r="4" fill="#f87171" opacity=".85"/>
+          <circle cx="190" cy="472" r="4" fill="#f87171" opacity=".85"/>
+          <circle cx="240" cy="480" r="4" fill="#f87171" opacity=".85"/>
+          <text x="160" y="515" text-anchor="middle" fill="#f87171" font-family="Space Mono,monospace" font-size="8.5" letter-spacing="2" font-weight="700">APPLICATIONS</text>
+        </g>
+
+        <!-- LAYER 8 — SAFETY & ALIGNMENT (left side bar) -->
+        <g class="brain-node" data-node="safety" tabindex="0">
+          <rect x="4" y="290" width="34" height="140" rx="8" fill="url(#g8)" stroke="#818cf8" stroke-width="1"/>
+          <!-- shield icon -->
+          <path d="M21,305 L30,310 L30,330 L21,337 L12,330 L12,310 Z" fill="none" stroke="#818cf8" stroke-width="1" opacity=".7"/>
+          <path d="M17,320 L21,325 L26,316" fill="none" stroke="#818cf8" stroke-width="1.2" opacity=".8" stroke-linecap="round"/>
+          <text x="21" y="348" text-anchor="middle" fill="#818cf8" font-family="Space Mono,monospace" font-size="7" letter-spacing="1" writing-mode="vertical-rl" text-anchor="middle" transform="rotate(180,21,380)">SAFETY</text>
+        </g>
+
+        <!-- LAYER 9 — CAPITAL & TALENT (right side bar) -->
+        <g class="brain-node" data-node="capital" tabindex="0">
+          <rect x="282" y="290" width="34" height="140" rx="8" fill="url(#g9)" stroke="#e879f9" stroke-width="1"/>
+          <!-- $ symbol -->
+          <text x="299" y="320" text-anchor="middle" fill="#e879f9" font-family="Space Mono,monospace" font-size="16" opacity=".7">$</text>
+          <line x1="292" y1="332" x2="306" y2="332" stroke="#e879f9" stroke-width=".7" opacity=".5"/>
+          <line x1="292" y1="338" x2="306" y2="338" stroke="#e879f9" stroke-width=".7" opacity=".5"/>
+          <line x1="292" y1="344" x2="306" y2="344" stroke="#e879f9" stroke-width=".7" opacity=".5"/>
+          <text x="299" y="348" text-anchor="middle" fill="#e879f9" font-family="Space Mono,monospace" font-size="7" letter-spacing="1" writing-mode="vertical-rl" text-anchor="middle" transform="rotate(180,299,392)">CAPITAL</text>
+        </g>
+
+      </svg>
+    </div>
+    <div class="brain-hint">↑ click any layer node</div>
+  </div>
+
+  <!-- RIGHT: Supply Chain Layers -->
+  <div class="layers-col">
+    <div class="ctrl-bar">
+      <button class="ctrl-btn" id="expandBtn">Expand All</button>
+      <button class="ctrl-btn active" id="filterAll">All</button>
+      <button class="ctrl-btn" data-region="US">🇺🇸 US</button>
+      <button class="ctrl-btn" data-region="UK">🇬🇧 UK</button>
+      <button class="ctrl-btn" data-region="CN">🇨🇳 China</button>
+      <button class="ctrl-btn" data-region="EU">🇪🇺 EU</button>
+    </div>
+    <div id="layersList"></div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip">
+  <div class="tt-header">
+    <div class="tt-icon" id="tt-icon"></div>
+    <div>
+      <div class="tt-node-name" id="tt-node-name"></div>
+      <div class="tt-layer-badge" id="tt-layer-badge"></div>
+    </div>
+  </div>
+  <div class="tt-body">
+    <div class="tt-section-label">Component</div>
+    <div class="tt-node-desc" id="tt-node-desc"></div>
+    <div class="tt-section-label">Layer Overview</div>
+    <div class="tt-layer-desc" id="tt-layer-desc"></div>
+    <div class="tt-section-label">Top Suppliers</div>
+    <table class="tt-table">
+      <thead><tr><th>Company</th><th>Ticker</th><th>What they supply</th></tr></thead>
+      <tbody id="tt-top"></tbody>
+      <tbody id="tt-extra" class="tt-extra"></tbody>
+    </table>
+    <button class="tt-show-more" id="tt-more-btn" style="display:none">+ Show More</button>
+  </div>
+</div>
+
+<!-- STOCK CARD -->
+<div id="stockCard"><div id="skInner"><div class="sk-loading">// loading...</div></div></div>
+
+<div class="footer">Data as of Q1 2026 · Not investment advice · Stock data via <a href="https://finnhub.io" target="_blank" style="color:var(--c1);text-decoration:none">Finnhub</a> (EOD) through Cloudflare Worker</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+// Point this to your Cloudflare Worker (see worker.js + README.md)
+var WORKER_URL = 'https://tight-feather-98e4.duke-haderach.workers.dev';  // ← 'https://your-worker.yourname.workers.dev'
+
+// ─── LAYER DATA ──────────────────────────────────────────────────────────────
+var LAYERS = [
+  {
+    id:'silicon', num:'01', icon:'⚡', title:'Silicon & Compute',
+    desc:'GPUs, TPUs, AI accelerators, custom ASICs, networking silicon',
+    market:'$250B', color:'#a78bfa',
+    layerDesc:'The physical foundation of AI. Every transformer forward pass is ultimately matrix multiplications on silicon. GPU/TPU architecture choices (memory bandwidth, FLOPS, interconnect) determine what model sizes are feasible. Custom ASICs like Google TPUs and Trainium are reshaping economics.',
+    suppliers:[
+      {name:'NVIDIA',       country:'🇺🇸 US', ticker:'NVDA',   products:['H100','GB200','Blackwell'],  moat:'CUDA ecosystem lock-in 15+ yrs; 80%+ AI training silicon market share; NVLink interconnect; software+hardware flywheel.'},
+      {name:'AMD',          country:'🇺🇸 US', ticker:'AMD',    products:['MI300X','MI325X','ROCm'],    moat:'Best NVIDIA alternative; HBM3 memory density competitive; ROCm closing software gap; hyperscaler diversification demand.'},
+      {name:'Intel',        country:'🇺🇸 US', ticker:'INTC',   products:['Gaudi 3','Xeon','Habana'],   moat:'Gaudi 3 competitive TCO for inference; x86 datacenter install base; foundry ambitions for custom AI chips.'},
+      {name:'Broadcom',     country:'🇺🇸 US', ticker:'AVGO',   products:['XPU custom ASICs','Tomahawk','Jericho'], moat:'Google TPU, Meta MTIA, Apple neural engine all built on Broadcom silicon; custom ASIC design monopoly for hyperscalers.'},
+      {name:'Marvell',      country:'🇺🇸 US', ticker:'MRVL',   products:['Custom AI ASICs','Teralynx','Octeon'], moat:'AWS Trainium/Inferentia silicon partner; networking ASICs for AI clusters; custom inference chip growth.'},
+      {name:'TSMC',         country:'🇹🇼 TW', ticker:'TSM',    products:['3nm/2nm','CoWoS packaging','N3E'], moat:'Only foundry that can manufacture leading-edge AI chips at volume; CoWoS advanced packaging bottleneck for HBM integration.'},
+      {name:'SK Hynix',     country:'🇰🇷 KR', ticker:'000660.KS', products:['HBM3e','HBM4','DRAM'],    moat:'#1 HBM (High Bandwidth Memory) supplier; every H100/H200/GB200 uses SK Hynix HBM; supply bottleneck for AI scaling.'},
+    ]
+  },
+  {
+    id:'data', num:'02', icon:'🗄️', title:'Data Layer',
+    desc:'Training datasets, data pipelines, labeling, synthetic data, storage',
+    market:'$80B', color:'#f472b6',
+    layerDesc:'Data is the fuel of AI. Models are only as good as their training distribution. The data layer includes raw data acquisition, cleaning pipelines, human labeling, synthetic data generation, and the storage/retrieval infrastructure that serves it at petabyte scale.',
+    suppliers:[
+      {name:'Scale AI',     country:'🇺🇸 US', ticker:'Private', products:['RLHF labeling','Evaluation','Donovan'], moat:'Largest human labeling operation; every major frontier lab uses Scale; Donovan platform for government AI.'},
+      {name:'Snowflake',    country:'🇺🇸 US', ticker:'SNOW',   products:['Data Cloud','Cortex AI','Arctic LLM'], moat:'Data warehouse where training data lives; Cortex embeds AI directly in data platform; switching cost is massive.'},
+      {name:'Databricks',   country:'🇺🇸 US', ticker:'Private', products:['Delta Lake','MLflow','DBRX'],         moat:'De facto ML data platform; Delta Lake open format standard; MLflow experiment tracking ubiquitous; $10B+ ARR.'},
+      {name:'Hugging Face', country:'🇺🇸 US', ticker:'Private', products:['Datasets hub','Model hub','Inference API'], moat:'GitHub for AI — 500k+ models, 100k+ datasets; network effect of community contributions; dominant model distribution.'},
+      {name:'Palantir',     country:'🇺🇸 US', ticker:'PLTR',   products:['AIP','Foundry','Apollo'],              moat:'Data integration + AI deployment for enterprise/government; AIP ontology layer; 20yr classified data access moat.'},
+      {name:'Veeva / Roivant', country:'🇺🇸 US', ticker:'VEEV', products:['Life sciences data','Clinical trials'], moat:'Vertical data moat in pharma; AI drug discovery requires proprietary clinical trial data that Veeva controls.'},
+    ]
+  },
+  {
+    id:'models', num:'03', icon:'🧠', title:'Foundation Models',
+    desc:'LLMs, multimodal models, vision models, diffusion, code models',
+    market:'$150B', color:'#38bdf8',
+    layerDesc:'The core intellectual layer — billions to trillions of parameters trained on internet-scale data. Foundation models are becoming platform businesses: whoever wins mindshare here captures the value of every application built on top. The race is between closed frontier labs and open-source challengers.',
+    suppliers:[
+      {name:'OpenAI',       country:'🇺🇸 US', ticker:'Private', products:['GPT-4o','o3','Sora','DALL-E'],      moat:'ChatGPT consumer brand; API developer ecosystem; MSFT distribution; o3 reasoning leadership; $3B+ ARR.'},
+      {name:'Anthropic',    country:'🇺🇸 US', ticker:'Private', products:['Claude 4 Opus','Claude Sonnet','Claude Code'], moat:'Constitutional AI safety approach; enterprise trust; $4B Amazon strategic investment; AWS/GCP distribution.'},
+      {name:'Google DeepMind',country:'🇺🇸 US',ticker:'GOOGL',  products:['Gemini 2.0','Veo 2','AlphaFold'],  moat:'TPU compute advantage; YouTube/Search/Maps data moat; AlphaFold scientific credibility; Gemini in 2B+ devices.'},
+      {name:'Meta AI',      country:'🇺🇸 US', ticker:'META',   products:['Llama 4','Llama 3.3','Segment Anything'], moat:'Open-source Llama disrupts closed model pricing; 3B+ user data flywheel; FAIR research talent; no monetization pressure.'},
+      {name:'Mistral AI',   country:'🇫🇷 FR', ticker:'Private', products:['Mistral Large','Mixtral','Pixtral'], moat:'EU champion; efficient MoE architecture; Apache 2.0 open models; €1B raised; EU regulatory tailwind.'},
+      {name:'xAI',          country:'🇺🇸 US', ticker:'Private', products:['Grok 3','Aurora','Colossus cluster'], moat:'100k+ H100 Colossus cluster; Twitter/X real-time data access; Musk distribution; fastest cluster build in history.'},
+      {name:'Cohere',       country:'🇨🇦 CA', ticker:'Private', products:['Command R+','Embed 3','Rerank'],    moat:'Enterprise-focused; RAG tooling specialization; on-premise deployment option; strong EU/APAC enterprise pipeline.'},
+    ]
+  },
+  {
+    id:'training', num:'04', icon:'🏭', title:'Training Infrastructure',
+    desc:'GPU clusters, cloud AI platforms, interconnects, cooling, power',
+    market:'$120B', color:'#fb923c',
+    layerDesc:'Training a frontier model costs $50M–$500M in compute. The infrastructure layer provides the GPU clusters, high-speed interconnects (InfiniBand/NVLink), distributed training frameworks, and the physical data centers with specialized cooling to run them. This is CapEx-intensive and dominated by hyperscalers.',
+    suppliers:[
+      {name:'Microsoft Azure', country:'🇺🇸 US', ticker:'MSFT',  products:['Azure AI','OpenAI exclusive','ND H100 clusters'], moat:'OpenAI exclusivity; $13B investment; Azure OpenAI API only way to access GPT-4 at scale; enterprise sales motion.'},
+      {name:'Amazon AWS',   country:'🇺🇸 US', ticker:'AMZN',  products:['Trainium2','Inferentia2','SageMaker','Bedrock'], moat:'Broadest model choice on Bedrock; Trainium in-house silicon; $4B Anthropic investment; 32% cloud market share.'},
+      {name:'Google Cloud', country:'🇺🇸 US', ticker:'GOOGL', products:['TPU v5','Vertex AI','GKE AI'],       moat:'TPU cost advantage for Google models; Gemini API native; GKE orchestration for training; A2/A3 GPU fleet.'},
+      {name:'CoreWeave',    country:'🇺🇸 US', ticker:'CRWV',  products:['GPU cloud','Slurm clusters','H100/H200'], moat:'Pure-play GPU cloud; fastest provisioning; MSFT $10B contract anchor; IPO 2024; mission-critical for startups.'},
+      {name:'Lambda Labs',  country:'🇺🇸 US', ticker:'Private', products:['GPU cloud','On-prem clusters'],    moat:'Developer-favorite GPU cloud; simple pricing; fastest SSH access; strong ML researcher loyalty.'},
+      {name:'Arista Networks', country:'🇺🇸 US', ticker:'ANET', products:['AI cluster networking','7800R4','CloudEOS'], moat:'Dominant AI datacenter networking; Ultra Ethernet Consortium lead; replacing InfiniBand in some hyperscaler builds.'},
+      {name:'Vertiv',       country:'🇺🇸 US', ticker:'VRT',   products:['Liquid cooling','Power UPS','Thermal'], moat:'AI data center power/cooling critical path; liquid cooling for GPU density; backlog 2+ years; pricing power.'},
+    ]
+  },
+  {
+    id:'inference', num:'05', icon:'⚡', title:'Inference & Deployment',
+    desc:'Inference optimization, serving, quantization, edge AI, on-device',
+    market:'$90B', color:'#34d399',
+    layerDesc:'Training is a one-time cost; inference is the recurring cost that scales with usage. Inference optimization (quantization, distillation, speculative decoding, caching) can reduce costs 10-100x. Edge AI shifts inference to devices, eliminating latency and cloud costs — a $50B+ opportunity.',
+    suppliers:[
+      {name:'NVIDIA',       country:'🇺🇸 US', ticker:'NVDA',   products:['TensorRT','NIM microservices','L40S'], moat:'TensorRT inference optimization; NIM containerized model serving; L40S/L4 inference-optimized GPUs.'},
+      {name:'Groq',         country:'🇺🇸 US', ticker:'Private', products:['LPU inference chip','GroqCloud'],    moat:'Language Processing Unit architecture; 500+ tokens/sec vs GPU 40-60; deterministic latency; no memory bandwidth bottleneck.'},
+      {name:'Cerebras',     country:'🇺🇸 US', ticker:'CBRS',   products:['WSE-3 wafer-scale','CS-3','inference cloud'], moat:'World\'s largest chip (wafer-scale); 2000+ tokens/sec Llama inference; unique architecture for fast inference.'},
+      {name:'Qualcomm',     country:'🇺🇸 US', ticker:'QCOM',   products:['Snapdragon X Elite','AI 100','Hexagon NPU'], moat:'On-device AI inference; 75%+ mobile SoC share; Hexagon NPU in billions of phones; Llama on-device partnerships.'},
+      {name:'Apple',        country:'🇺🇸 US', ticker:'AAPL',   products:['M4 Neural Engine','Private Cloud Compute','Apple Intelligence'], moat:'Private Cloud Compute privacy architecture; Neural Engine most efficient consumer; 2B device install base.'},
+      {name:'Together AI',  country:'🇺🇸 US', ticker:'Private', products:['Together Inference','Fine-tuning API'], moat:'Fastest open-model inference API; FlashAttention co-developer; developer mindshare for open-weight serving.'},
+    ]
+  },
+  {
+    id:'platforms', num:'06', icon:'🔌', title:'Platforms & APIs',
+    desc:'AI APIs, model hubs, MLOps, orchestration, vector databases, RAG',
+    market:'$85B', color:'#fbbf24',
+    layerDesc:'The middleware of AI — making models accessible and production-ready. API providers abstract away infrastructure. Vector databases enable long-term memory. MLOps platforms track experiments and deployments. Orchestration frameworks like LangChain/LlamaIndex became the plumbing for every AI app.',
+    suppliers:[
+      {name:'OpenAI',       country:'🇺🇸 US', ticker:'Private', products:['GPT API','Assistants API','Fine-tuning'], moat:'Largest AI developer ecosystem; GPT function calling standard; 2M+ developers; plug-in/tool call paradigm setter.'},
+      {name:'Pinecone',     country:'🇺🇸 US', ticker:'Private', products:['Vector DB','Serverless','hybrid search'], moat:'First major vector DB; RAG architecture standard; $100M ARR; managed serverless removes ops burden.'},
+      {name:'Weaviate',     country:'🇳🇱 NL', ticker:'Private', products:['Vector DB','Multi-modal','hybrid search'], moat:'Open-source + managed; multi-modal vectors; EU data residency option; strong enterprise pipeline.'},
+      {name:'LangChain',    country:'🇺🇸 US', ticker:'Private', products:['LangChain','LangGraph','LangSmith'],     moat:'De facto LLM orchestration framework; 90M+ downloads; LangSmith observability stickiness; agent framework standard.'},
+      {name:'Weights & Biases', country:'🇺🇸 US', ticker:'Private', products:['W&B Runs','Sweeps','Model Registry'], moat:'ML experiment tracking standard; used by 90%+ of top AI labs; sticky team collaboration layer; $250M ARR.'},
+      {name:'Datadog',      country:'🇺🇸 US', ticker:'DDOG',   products:['LLM Observability','APM','AI monitoring'], moat:'Extending APM monopoly to LLM monitoring; LLM cost tracking; prompt tracing; existing enterprise contracts.'},
+    ]
+  },
+  {
+    id:'applications', num:'07', icon:'📱', title:'Applications',
+    desc:'Copilots, coding assistants, vertical AI, autonomous agents, robotics SW',
+    market:'$400B', color:'#f87171',
+    layerDesc:'Where AI value is ultimately realized. Applications range from horizontal copilots (GitHub Copilot, Microsoft 365 Copilot) to deep vertical AI in healthcare, legal, finance, and coding. The winner-take-most dynamics of foundation models make application distribution and workflow lock-in the key moat at this layer.',
+    suppliers:[
+      {name:'Microsoft',    country:'🇺🇸 US', ticker:'MSFT',  products:['Copilot 365','GitHub Copilot','Azure AI'], moat:'Office 365 + GitHub distribution of AI to 1B+ users; Copilot embedded in every product; $10B+ AI ARR run rate.'},
+      {name:'Salesforce',   country:'🇺🇸 US', ticker:'CRM',   products:['Einstein Copilot','Agentforce','Data Cloud'], moat:'CRM data + workflow lock-in; Agentforce autonomous agents in sales/service; 150k+ enterprise customers.'},
+      {name:'ServiceNow',   country:'🇺🇸 US', ticker:'NOW',   products:['Now Assist','AI Agents','GenAI workflows'], moat:'IT workflow monopoly; Now Assist embedded in every enterprise ticket; AI agents automating IT/HR/legal.'},
+      {name:'Adobe',        country:'🇺🇸 US', ticker:'ADBE',  products:['Firefly','GenStudio','Acrobat AI'],         moat:'Creative professional lock-in; Firefly commercially safe (trained on licensed data); enterprise content workflow.'},
+      {name:'GitHub (MSFT)',country:'🇺🇸 US', ticker:'MSFT',  products:['Copilot','Copilot Workspace','Copilot X'],  moat:'100M developer distribution; IDE integration; #1 coding assistant by share; code telemetry feedback loop.'},
+      {name:'Cursor / Anysphere', country:'🇺🇸 US', ticker:'Private', products:['Cursor IDE','Tab autocomplete','Composer'], moat:'Best-in-class coding UX; fastest growing dev tool 2024; $200M ARR; viral developer adoption.'},
+      {name:'Harvey AI',    country:'🇺🇸 US', ticker:'Private', products:['Legal AI','Contract analysis','Discovery'], moat:'Vertical legal AI; trained on Allen & Overy case data; $100M+ ARR; Big Law distribution deals.'},
+    ]
+  },
+  {
+    id:'safety', num:'08', icon:'🛡️', title:'Safety & Alignment',
+    desc:'AI safety research, red-teaming, evals, governance, interpretability',
+    market:'$15B', color:'#818cf8',
+    layerDesc:'The meta-layer that constrains and guides all others. As models become more capable, alignment research (ensuring AI does what humans intend), interpretability (understanding what models actually do), and governance (policy frameworks) become existentially important. This layer is still nascent but growing rapidly in funding and attention.',
+    suppliers:[
+      {name:'Anthropic',    country:'🇺🇸 US', ticker:'Private', products:['Constitutional AI','Responsible Scaling Policy','Interpretability'], moat:'Deepest safety research org; Constitutional AI standard; RSP framework; $7.3B raised; safety-first brand.'},
+      {name:'OpenAI Safety',country:'🇺🇸 US', ticker:'Private', products:['Superalignment','RLHF','Red-teaming'], moat:'RLHF invented here; $10M/yr Superalignment grants; regulatory credibility; board safety committee.'},
+      {name:'DeepMind Safety', country:'🇬🇧 UK', ticker:'GOOGL', products:['RLAIF','Spec Grounding','Alignment Faking research'], moat:'AlphaGo→AGI credibility; Gemini safety evals; most published safety research; Google resource backing.'},
+      {name:'Redwood Research', country:'🇺🇸 US', ticker:'Private', products:['Interpretability','Dangerous capability evals'], moat:'Top mechanistic interpretability research; superposition/polysemanticity discoveries; talent pipeline for frontier labs.'},
+      {name:'UK AI Safety Institute', country:'🇬🇧 UK', ticker:'Gov', products:['Frontier model evals','AISI Inspect'], moat:'First government AI safety body; pre-deployment eval access to GPT-4o, Claude 3; international framework setter.'},
+      {name:'Scale AI (Evals)', country:'🇺🇸 US', ticker:'Private', products:['HELM','safety benchmarks','red-team labor'], moat:'Human red-teaming at scale; HELM benchmark infrastructure; every frontier lab uses Scale for safety evals.'},
+    ]
+  },
+  {
+    id:'capital', num:'09', icon:'💰', title:'Capital & Talent',
+    desc:'Venture capital, sovereign funds, AI talent, research labs, universities',
+    market:'$100B+', color:'#e879f9',
+    layerDesc:'The meta-resource layer — the capital and human talent that funds and staffs everything above. AI is uniquely capital-intensive ($100M–$10B to train frontier models) and uniquely talent-constrained (perhaps 5,000 people globally can train frontier models). Both are bottlenecks that shape the entire industry structure.',
+    suppliers:[
+      {name:'a16z',         country:'🇺🇸 US', ticker:'Private', products:['AI Fund','Growth','Infra fund'],          moat:'$7.2B AI-focused funds; portfolio includes Mistral, Imbue, Character; "Software is eating AI" thesis leader.'},
+      {name:'Sequoia Capital', country:'🇺🇸 US', ticker:'Private', products:['AI scout','Arc','growth'],             moat:'OpenAI, Mistral, Cohere, Harvey investor; AI Ascent conference; deepest founder network in AI.'},
+      {name:'SoftBank',     country:'🇯🇵 JP', ticker:'9984.T', products:['Vision Fund 3','$500B Stargate','ARM'],    moat:'$500B Stargate co-investor; ARM chip empire; Vision Fund 3 AI-only mandate; Masayoshi Son AGI obsession.'},
+      {name:'Microsoft',    country:'🇺🇸 US', ticker:'MSFT',  products:['$13B OpenAI','Stargate','Azure infra'],     moat:'Largest single AI bet ($13B OpenAI); Stargate co-founder; Azure distribution; enterprise AI monetization.'},
+      {name:'Google / Alphabet', country:'🇺🇸 US', ticker:'GOOGL', products:['$4B Anthropic','DeepMind','Brain'],    moat:'Deepest AI research heritage (Transformer paper); $4B Anthropic investment; DeepMind talent; TPU advantage.'},
+      {name:'NVIDIA (strategic)', country:'🇺🇸 US', ticker:'NVDA', products:['NVentures','Inception program'],       moat:'Strategic investor in 200+ AI startups via NVentures; Inception gives early GPU access as investment currency.'},
+    ]
+  },
+];
+
+// ─── NODE → LAYER MAP ────────────────────────────────────────────────────────
+var NODE_DATA = {
+  silicon:      { layerId:'silicon',      icon:'⚡', nodeName:'Silicon & Compute Core',      nodeDesc:'The physical substrate. Every AI operation is ultimately billions of GEMM (matrix multiply) operations executing on specialized silicon. Memory bandwidth — not raw FLOPS — is typically the binding constraint. HBM3e stacked memory and advanced packaging (CoWoS) are the current chokepoints.' },
+  data:         { layerId:'data',         icon:'🗄️', nodeName:'Data Ingestion & Pipeline',   nodeDesc:'Raw internet text, images, video, and proprietary datasets are scraped, filtered, deduplicated, and tokenized. Data quality often matters more than quantity. The shift to synthetic data generation (using LLMs to create training data) is reducing dependence on human-labeled corpora.' },
+  models:       { layerId:'models',       icon:'🧠', nodeName:'Foundation Model Core',        nodeDesc:'The transformer architecture dominates — self-attention over token sequences, scaled to trillions of parameters. Key architectural choices: context length, MoE routing, multimodality (vision/audio tokens), and RLHF alignment. Model size is no longer the primary scaling axis — test-time compute (reasoning) is.' },
+  training:     { layerId:'training',     icon:'🏭', nodeName:'Distributed Training Cluster', nodeDesc:'Frontier training runs span thousands of H100/H200 GPUs connected via NVLink and InfiniBand. Training a GPT-4-scale model requires ~25,000 A100-days. All-reduce communication across nodes is the bottleneck — NVSwitch and InfiniBand bandwidth are critical. Runs cost $50M–$500M.' },
+  inference:    { layerId:'inference',    icon:'⚡', nodeName:'Inference Engine',              nodeDesc:'Production inference must be fast and cheap. Key techniques: KV-cache for attention, speculative decoding (small model drafts, large model verifies), quantization (INT4/INT8 weights), continuous batching, and FlashAttention. Inference now exceeds training in total GPU-hours consumed.' },
+  platforms:    { layerId:'platforms',    icon:'🔌', nodeName:'API & Orchestration Layer',    nodeDesc:'REST APIs abstract inference into simple HTTP calls. Vector databases provide semantic memory. Orchestration frameworks (LangChain, LlamaIndex) chain LLM calls into agents. Prompt caching, tool use, and structured outputs (JSON mode) are key platform primitives that reduce application complexity.' },
+  applications: { layerId:'applications', icon:'📱', nodeName:'Application Interface',         nodeDesc:'The user-facing layer where economic value is extracted. Applications embed AI into existing workflows (coding, writing, search) or create new ones (autonomous agents, AI scientists). Distribution moat — access to users — is often more defensible than the AI itself at this layer.' },
+  safety:       { layerId:'safety',       icon:'🛡️', nodeName:'Safety & Governance Layer',    nodeDesc:'Constitutional AI, RLHF, and red-teaming are today\'s tools. Mechanistic interpretability aims to understand circuits inside models. Governance frameworks (EU AI Act, US EO 14110) impose compliance costs. As capabilities grow, this layer\'s importance grows non-linearly.' },
+  capital:      { layerId:'capital',      icon:'💰', nodeName:'Capital & Talent Reservoir',   nodeDesc:'AI has the highest return-to-talent ratio of any industry. A 10-person research team can create $10B of value. PhD researchers in ML command $1M+ total comp at frontier labs. Capital concentration is extreme: the top 5 investors account for >60% of all AI investment dollars.' },
+};
+
+var LAYER_MAP = {};
+LAYERS.forEach(function(l){ LAYER_MAP[l.id] = l; });
+
+// ─── RENDER LAYERS ───────────────────────────────────────────────────────────
+function renderLayers() {
+  var container = document.getElementById('layersList');
+  container.innerHTML = '';
+  LAYERS.forEach(function(layer, li) {
+    var div = document.createElement('div');
+    div.className = 'layer';
+    div.id = 'layer-' + layer.id;
+    div.style.borderLeftColor = layer.color;
+    div.style.animationDelay = (li * 0.04) + 's';
+
+    var hdr = document.createElement('div');
+    hdr.className = 'layer-hdr';
+    hdr.innerHTML =
+      '<div class="layer-icon">'+layer.icon+'</div>' +
+      '<div class="layer-meta">' +
+        '<div class="layer-num">Layer '+layer.num+'</div>' +
+        '<div class="layer-title">'+layer.title+'</div>' +
+        '<div class="layer-desc">'+layer.desc+'</div>' +
+      '</div>' +
+      '<div class="layer-mkt">'+layer.market+'<small>TAM 2025E</small></div>' +
+      '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+    hdr.addEventListener('click', function(){ div.classList.toggle('open'); });
+
+    var body = document.createElement('div');
+    body.className = 'layer-body';
+    layer.suppliers.forEach(function(s) {
+      var isPrivate = s.ticker==='Private'||s.ticker==='Gov'||s.ticker==='OSS';
+      var card = document.createElement('div');
+      card.className = 'sc';
+      card.setAttribute('data-country', s.country);
+      card.innerHTML =
+        '<div class="sc-top">' +
+          '<div><div class="sc-name">'+s.name+'</div><div class="sc-country">'+s.country+'</div></div>' +
+          '<div class="sc-ticker'+(isPrivate?' pvt':'')+'">'+s.ticker+'</div>' +
+        '</div>' +
+        '<div class="sc-tags">'+s.products.map(function(p){return '<span class="sc-tag">'+p+'</span>';}).join('')+'</div>' +
+        '<div class="sc-moat"><span class="sc-moat-lbl">⬡ Moat</span>'+s.moat+'</div>';
+      body.appendChild(card);
+    });
+
+    div.appendChild(hdr);
+    div.appendChild(body);
+    container.appendChild(div);
+  });
+}
+
+// ─── EXPAND ALL ──────────────────────────────────────────────────────────────
+var expandedAll = false;
+document.getElementById('expandBtn').addEventListener('click', function() {
+  expandedAll = !expandedAll;
+  document.querySelectorAll('.layer').forEach(function(l){
+    expandedAll ? l.classList.add('open') : l.classList.remove('open');
+  });
+  this.textContent = expandedAll ? 'Collapse All' : 'Expand All';
+});
+
+// ─── REGION FILTER ───────────────────────────────────────────────────────────
+document.querySelector('.ctrl-bar').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-region]');
+  var allBtn = document.getElementById('filterAll');
+  if (!btn && e.target !== allBtn) return;
+  document.querySelectorAll('.ctrl-btn[data-region],#filterAll').forEach(function(b){ b.classList.remove('active'); });
+  if (!btn) {
+    allBtn.classList.add('active');
+    document.querySelectorAll('.sc').forEach(function(c){ c.style.display=''; });
+    return;
+  }
+  btn.classList.add('active');
+  var region = btn.getAttribute('data-region');
+  document.querySelectorAll('.sc').forEach(function(c){
+    c.style.display = (c.getAttribute('data-country')||'').indexOf(region)>=0 ? '' : 'none';
+  });
+});
+document.getElementById('filterAll').addEventListener('click', function(){
+  document.querySelectorAll('.ctrl-btn[data-region],#filterAll').forEach(function(b){ b.classList.remove('active'); });
+  this.classList.add('active');
+  document.querySelectorAll('.sc').forEach(function(c){ c.style.display=''; });
+});
+
+// ─── TOOLTIP ─────────────────────────────────────────────────────────────────
+var tooltip = document.getElementById('tooltip');
+var activeNode = null;
+var tooltipLocked = false;
+
+function showTooltip(nodeId, x, y) {
+  var nd = NODE_DATA[nodeId]; if (!nd) return;
+  var layer = LAYER_MAP[nd.layerId]; if (!layer) return;
+  document.getElementById('tt-icon').textContent = nd.icon;
+  document.getElementById('tt-node-name').textContent = nd.nodeName;
+  var badge = document.getElementById('tt-layer-badge');
+  badge.textContent = 'Layer '+layer.num+' — '+layer.title;
+  badge.style.color = layer.color;
+  badge.style.borderColor = layer.color+'44';
+  badge.style.background = layer.color+'18';
+  document.getElementById('tt-node-desc').textContent = nd.nodeDesc;
+  document.getElementById('tt-layer-desc').textContent = layer.layerDesc;
+
+  var topBody = document.getElementById('tt-top');
+  var extraBody = document.getElementById('tt-extra');
+  var moreBtn = document.getElementById('tt-more-btn');
+  topBody.innerHTML = ''; extraBody.innerHTML = '';
+  extraBody.classList.remove('show');
+
+  layer.suppliers.forEach(function(s, i) {
+    var isP = s.ticker==='Private'||s.ticker==='Gov'||s.ticker==='OSS';
+    var row = '<tr><td>'+s.name+'</td>' +
+      '<td><span class="tt-ticker'+(isP?' pvt':'')+'">'+s.ticker+'</span></td>' +
+      '<td style="color:var(--muted2);font-size:11px">'+s.products[0]+'</td></tr>';
+    if (i < 3) topBody.innerHTML += row; else extraBody.innerHTML += row;
+  });
+
+  if (layer.suppliers.length > 3) {
+    moreBtn.style.display = 'block';
+    moreBtn.textContent = '+ Show '+(layer.suppliers.length-3)+' More';
+  } else {
+    moreBtn.style.display = 'none';
+  }
+  posTooltip(x, y);
+  tooltip.classList.add('visible');
+}
+
+function posTooltip(x, y) {
+  var tw=400, th=480, vw=window.innerWidth, vh=window.innerHeight;
+  var left=x+14, top=y-30;
+  if (left+tw>vw-12) left=x-tw-14;
+  if (left<8) left=8;
+  if (top+th>vh-12) top=vh-th-12;
+  if (top<8) top=8;
+  tooltip.style.left=left+'px'; tooltip.style.top=top+'px';
+}
+
+document.getElementById('tt-more-btn').addEventListener('click', function(){
+  var ex=document.getElementById('tt-extra');
+  ex.classList.toggle('show');
+  this.textContent=ex.classList.contains('show')? '− Show Less':'+ Show More';
+});
+
+// Attach brain node events
+document.querySelectorAll('.brain-node').forEach(function(node) {
+  node.addEventListener('mouseenter', function() {
+    if (tooltipLocked) return;
+    if (activeNode) activeNode.classList.remove('active');
+    activeNode = this; this.classList.add('active');
+    var rect = this.getBoundingClientRect();
+    showTooltip(this.getAttribute('data-node'), rect.right, rect.top + rect.height/2);
+  });
+  node.addEventListener('mouseleave', function() {
+    if (tooltipLocked) return;
+    tooltip.classList.remove('visible');
+    this.classList.remove('active');
+    activeNode = null;
+  });
+  node.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var nid = this.getAttribute('data-node');
+    if (tooltipLocked && activeNode===this) {
+      tooltipLocked=false; tooltip.classList.remove('visible');
+      this.classList.remove('active'); activeNode=null; return;
+    }
+    if (activeNode) activeNode.classList.remove('active');
+    activeNode=this; this.classList.add('active');
+    tooltipLocked=true;
+    var rect=this.getBoundingClientRect();
+    showTooltip(nid, rect.right, rect.top+rect.height/2);
+    var layerEl=document.getElementById('layer-'+(NODE_DATA[nid]&&NODE_DATA[nid].layerId));
+    if (layerEl) { layerEl.classList.add('open'); setTimeout(function(){ layerEl.scrollIntoView({behavior:'smooth',block:'nearest'}); },100); }
+  });
+});
+
+document.addEventListener('click', function(e) {
+  if (!tooltip.contains(e.target) && !e.target.closest('.brain-node')) {
+    tooltipLocked=false; tooltip.classList.remove('visible');
+    if (activeNode){ activeNode.classList.remove('active'); activeNode=null; }
+  }
+});
+
+// ─── STOCK CARD ──────────────────────────────────────────────────────────────
+var stockCard = document.getElementById('stockCard');
+var skInner   = document.getElementById('skInner');
+var stockCache = {};
+var currentTicker = null;
+
+function fmtNum(n,d){ if(n==null||isNaN(n))return'—'; return Number(n).toFixed(d===undefined?2:d); }
+function fmtBig(n){
+  if(n==null||isNaN(n))return'—';
+  if(n>=1e12)return'$'+(n/1e12).toFixed(2)+'T';
+  if(n>=1e9) return'$'+(n/1e9).toFixed(2)+'B';
+  if(n>=1e6) return'$'+(n/1e6).toFixed(1)+'M';
+  return'$'+n.toFixed(0);
+}
+
+function drawSparkline(canvas, prices, isUp) {
+  var dpr=window.devicePixelRatio||1;
+  var W=canvas.offsetWidth||300, H=canvas.offsetHeight||68;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  var ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  var valid=prices.filter(function(p){return p!=null&&!isNaN(p);});
+  if(valid.length<2){ ctx.fillStyle='#040c14';ctx.fillRect(0,0,W,H);return; }
+  var mn=Math.min.apply(null,valid), mx=Math.max.apply(null,valid), rng=mx-mn||1, pad=6;
+  var color=isUp?'#4dff91':'#ff5555';
+  var grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,isUp?'rgba(77,255,145,.22)':'rgba(255,85,85,.22)');
+  grad.addColorStop(1,'rgba(4,12,20,0)');
+  function px(i){return pad+(i/(prices.length-1))*(W-pad*2);}
+  function py(v){return H-pad-((v-mn)/rng)*(H-pad*2);}
+  ctx.beginPath(); var s=false;
+  prices.forEach(function(p,i){if(p==null||isNaN(p))return;if(!s){ctx.moveTo(px(i),py(p));s=true;}else ctx.lineTo(px(i),py(p));});
+  ctx.lineTo(px(prices.length-1),H); ctx.lineTo(px(0),H); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+  ctx.beginPath(); s=false;
+  prices.forEach(function(p,i){if(p==null||isNaN(p))return;if(!s){ctx.moveTo(px(i),py(p));s=true;}else ctx.lineTo(px(i),py(p));});
+  ctx.strokeStyle=color; ctx.lineWidth=1.6; ctx.lineJoin='round'; ctx.stroke();
+  var li=-1; for(var i=prices.length-1;i>=0;i--){if(prices[i]!=null&&!isNaN(prices[i])){li=i;break;}}
+  if(li>=0){ctx.beginPath();ctx.arc(px(li),py(prices[li]),3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+}
+
+function renderStockCard(ticker, data) {
+  var q=data.quote||{}, p=data.profile||{}, m=data.metric||{};
+  var candles=data.candles||[];
+  var curr=(q.c&&q.c!==0)?q.c:q.pc;
+  var prev=q.pc||curr;
+  var chg=q.d!=null?q.d:(curr-prev), pct=q.dp!=null?q.dp:(prev?(chg/prev)*100:0);
+  var isUp=chg>=0, sgn=isUp?'+':'';
+  var currency=p.currency||'USD';
+  var hi52=m['52WeekHigh'], lo52=m['52WeekLow'];
+  var mktCap=p.marketCapitalization?p.marketCapitalization*1e6:null;
+  var stats=[
+    {lbl:'52W High', val:hi52?fmtNum(hi52):'—'},
+    {lbl:'52W Low',  val:lo52?fmtNum(lo52):'—'},
+    {lbl:'Mkt Cap',  val:fmtBig(mktCap)},
+    {lbl:'Volume',   val:q.v?(q.v/1e6).toFixed(1)+'M':'—'},
+    {lbl:'P/E TTM',  val:m.peBasicExclExtraTTM?fmtNum(m.peBasicExclExtraTTM):'—'},
+    {lbl:'EPS',      val:m.epsBasicExclExtraAnnual?fmtNum(m.epsBasicExclExtraAnnual):'—'},
+  ];
+  var html='<div class="sk-top">';
+  html+='<div><div class="sk-company">'+(p.name||ticker)+'</div>';
+  html+='<div class="sk-ticker-lbl">'+ticker+(p.exchange?' · '+p.exchange:'')+'</div></div>';
+  html+='<div><div class="sk-price">'+currency+' '+fmtNum(curr)+'</div>';
+  html+='<div class="sk-change '+(isUp?'up':'dn')+'">'+sgn+fmtNum(chg)+' ('+sgn+fmtNum(pct)+'%)</div></div></div>';
+  html+='<div class="sk-chart-wrap"><canvas id="skCanvas"></canvas></div>';
+  html+='<div class="sk-stats">';
+  stats.forEach(function(s){html+='<div class="sk-stat"><div class="sk-stat-lbl">'+s.lbl+'</div><div class="sk-stat-val">'+s.val+'</div></div>';});
+  html+='</div>';
+  html+='<div class="sk-footer"><span>EOD · <a href="https://finnhub.io" target="_blank" style="color:var(--c1);text-decoration:none">Finnhub</a></span><span>'+(p.country||'')+'</span></div>';
+  skInner.innerHTML=html;
+  requestAnimationFrame(function(){ var c=document.getElementById('skCanvas'); if(c) drawSparkline(c,candles,isUp); });
+}
+
+function showSkLoading() {
+  if (!WORKER_URL) {
+    skInner.innerHTML='<div class="sk-error" style="padding:14px;line-height:1.8">' +
+      '<b style="color:#fff;font-size:12px">Worker URL not set</b><br>' +
+      'Set <code style="color:var(--c1)">WORKER_URL</code> at the top of the JS.<br>' +
+      'See <b>README.md</b> for the 5-min Cloudflare Worker setup.</div>';
+    return;
+  }
+  skInner.innerHTML='<div class="sk-loading">// loading market data...</div>';
+}
+function showSkError(msg){ skInner.innerHTML='<div class="sk-error">'+(msg||'Data unavailable')+'</div>'; }
+
+function posStockCard(x, y) {
+  var cw=300, ch=320, vw=window.innerWidth, vh=window.innerHeight;
+  var left=x+12, top=y-110;
+  if(left+cw>vw-10) left=x-cw-12;
+  if(left<8) left=8;
+  if(top+ch>vh-10) top=vh-ch-10;
+  if(top<8) top=8;
+  stockCard.style.left=left+'px'; stockCard.style.top=top+'px';
+}
+
+async function fetchStock(ticker) {
+  if (!WORKER_URL) return {ok:false};
+  try {
+    var w=WORKER_URL.replace(/\/$/,'');
+    var now=Math.floor(Date.now()/1000);
+    var from=now-90*24*3600;
+    var resp=await fetch(w+'?symbol='+encodeURIComponent(ticker)+'&from='+from+'&to='+now);
+    if(!resp.ok){ console.error('Worker error',resp.status); return {ok:false}; }
+    var data=await resp.json();
+    if(data.error){ console.error('Worker returned:',data.error); return {ok:false}; }
+    var q=data.quote||{};
+    if(q.c==null&&q.pc==null) return {ok:false};
+    return {ok:true, quote:q, profile:data.profile||{}, metric:data.metric||{}, candles:data.candles||[]};
+  } catch(e){ console.error('fetchStock error:',e); return {ok:false}; }
+}
+
+async function loadStockData(ticker) {
+  if(stockCache[ticker]){ if(currentTicker===ticker) renderStockCard(ticker,stockCache[ticker]); return; }
+  var result=await fetchStock(ticker);
+  if(currentTicker!==ticker) return;
+  if(!result||!result.ok){ showSkError('No data for '+ticker); return; }
+  stockCache[ticker]=result;
+  renderStockCard(ticker,result);
+}
+
+function attachTickerClicks() {
+  document.querySelectorAll('.sc-ticker:not(.pvt)').forEach(function(el) {
+    if(el.dataset.bound) return;
+    el.dataset.bound='1';
+    el.title='Click to load stock data';
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var ticker=this.textContent.trim();
+      if(!ticker) return;
+      if(currentTicker===ticker&&stockCard.classList.contains('visible')){
+        currentTicker=null; stockCard.classList.remove('visible'); return;
+      }
+      currentTicker=ticker;
+      var rect=this.getBoundingClientRect();
+      posStockCard(rect.right, rect.top);
+      showSkLoading();
+      stockCard.classList.add('visible');
+      loadStockData(ticker);
+    });
+  });
+}
+
+// Tooltip table tickers
+document.addEventListener('click', function(e) {
+  var el=e.target.closest('.tt-ticker:not(.pvt)');
+  if(el){
+    e.stopPropagation();
+    var ticker=el.textContent.trim();
+    if(!ticker) return;
+    if(currentTicker===ticker&&stockCard.classList.contains('visible')){
+      currentTicker=null; stockCard.classList.remove('visible'); return;
+    }
+    currentTicker=ticker;
+    posStockCard(e.clientX+14, e.clientY);
+    showSkLoading(); stockCard.classList.add('visible');
+    loadStockData(ticker);
+    return;
+  }
+  if(!stockCard.contains(e.target)&&!e.target.closest('.sc-ticker')&&!e.target.closest('.tt-ticker')){
+    currentTicker=null; stockCard.classList.remove('visible');
+  }
+});
+
+// MutationObserver for dynamically created tickers
+var mo=new MutationObserver(function(){ attachTickerClicks(); });
+mo.observe(document.getElementById('layersList'),{childList:true,subtree:true});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderLayers();
+document.querySelector('.layer').classList.add('open');
+attachTickerClicks();
+</script>
+</body>
+</html>
