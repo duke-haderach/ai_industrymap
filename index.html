@@ -84,7 +84,13 @@ h1 em{color:var(--c1);font-style:normal;}
   gap:28px;
   align-items:start;
 }
-@media(max-width:960px){.main{grid-template-columns:1fr;}}
+@media(max-width:960px){
+  .main{
+    grid-template-columns:1fr;
+    padding:16px 12px 100px;
+    gap:16px;
+  }
+}
 
 /* ─── BRAIN PANEL ─── */
 .brain-panel{
@@ -93,6 +99,15 @@ h1 em{color:var(--c1);font-style:normal;}
   border:1px solid var(--border);
   border-radius:6px;
   padding:20px 16px 16px;
+}
+
+/* Mobile: remove sticky so it scrolls normally, stays at top (natural DOM order) */
+@media(max-width:960px){
+  .brain-panel{
+    position:static;
+    padding:14px 12px 12px;
+  }
+  .brain-svg-wrap svg{ max-width:280px; }
 }
 .brain-title{
   font-family:'Space Mono',monospace;
@@ -132,8 +147,41 @@ h1 em{color:var(--c1);font-style:normal;}
   opacity:0;transform:translateY(8px) scale(.97);
   transition:opacity .18s,transform .18s;
   overflow:hidden;
+  max-height:80vh;
+  overflow-y:auto;
 }
 #tooltip.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+
+/* Mobile: full-width bottom sheet */
+@media(max-width:960px){
+  #tooltip{
+    position:fixed;
+    left:0 !important;
+    right:0 !important;
+    bottom:0 !important;
+    top:auto !important;
+    width:100% !important;
+    max-width:100%;
+    border-radius:14px 14px 0 0;
+    transform:translateY(100%);
+    max-height:75vh;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #tooltip.visible{
+    transform:translateY(0);
+    opacity:1;
+  }
+  /* drag handle */
+  #tooltip::before{
+    content:'';
+    display:block;
+    width:40px;height:4px;
+    background:var(--border2);
+    border-radius:2px;
+    margin:10px auto 4px;
+  }
+}
 .tt-header{
   padding:14px 16px 10px;
   border-bottom:1px solid var(--border);
@@ -200,6 +248,10 @@ h1 em{color:var(--c1);font-style:normal;}
   cursor:pointer;transition:all .15s;
 }
 .ctrl-btn:hover,.ctrl-btn.active{border-color:var(--c1);color:var(--c1);background:rgba(167,139,250,.05);}
+@media(max-width:960px){
+  .ctrl-btn{ padding:5px 10px; font-size:9px; }
+  .ctrl-bar{ gap:5px; }
+}
 
 .layer{
   border:1px solid var(--border);border-left:3px solid var(--c1);
@@ -235,6 +287,10 @@ h1 em{color:var(--c1);font-style:normal;}
   transition:background .15s,border-color .15s;
 }
 .sc:hover{background:rgba(255,255,255,.05);border-color:var(--border2);}
+@media(max-width:960px){
+  .sc{ flex:1 1 100%; max-width:100%; min-width:0; }
+  .layer-body{ padding:10px 12px; }
+}
 .sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;}
 .sc-name{font-size:14px;font-weight:700;color:#fff;}
 .sc-country{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:1px;}
@@ -264,6 +320,25 @@ h1 em{color:var(--c1);font-style:normal;}
   transition:opacity .18s,transform .18s;overflow:hidden;
 }
 #stockCard.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto;}
+
+/* Mobile: centered card above bottom sheet */
+@media(max-width:960px){
+  #stockCard{
+    position:fixed;
+    left:12px !important;
+    right:12px !important;
+    bottom:auto !important;
+    top:50% !important;
+    transform:translateY(-50%) scale(.97);
+    width:auto;
+    max-width:calc(100vw - 24px);
+    z-index:3000;
+  }
+  #stockCard.visible{
+    transform:translateY(-50%) scale(1);
+    opacity:1;
+  }
+}
 .sk-top{padding:13px 15px 9px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;}
 .sk-company{font-size:13px;font-weight:700;color:#fff;line-height:1.2;}
 .sk-ticker-lbl{font-family:'Space Mono',monospace;font-size:10px;color:var(--c1);margin-top:2px;}
@@ -834,6 +909,7 @@ document.getElementById('tt-more-btn').addEventListener('click', function(){
 // Attach brain node events
 document.querySelectorAll('.brain-node').forEach(function(node) {
   node.addEventListener('mouseenter', function() {
+    if (window.innerWidth <= 960) return; // no hover on mobile
     if (tooltipLocked) return;
     if (activeNode) activeNode.classList.remove('active');
     activeNode = this; this.classList.add('active');
@@ -841,6 +917,7 @@ document.querySelectorAll('.brain-node').forEach(function(node) {
     showTooltip(this.getAttribute('data-node'), rect.right, rect.top + rect.height/2);
   });
   node.addEventListener('mouseleave', function() {
+    if (window.innerWidth <= 960) return;
     if (tooltipLocked) return;
     tooltip.classList.remove('visible');
     this.classList.remove('active');
@@ -858,8 +935,30 @@ document.querySelectorAll('.brain-node').forEach(function(node) {
     tooltipLocked=true;
     var rect=this.getBoundingClientRect();
     showTooltip(nid, rect.right, rect.top+rect.height/2);
-    var layerEl=document.getElementById('layer-'+(NODE_DATA[nid]&&NODE_DATA[nid].layerId));
-    if (layerEl) { layerEl.classList.add('open'); setTimeout(function(){ layerEl.scrollIntoView({behavior:'smooth',block:'nearest'}); },100); }
+
+    // Open and scroll to the corresponding layer
+    var nd = NODE_DATA[nid];
+    if (nd) {
+      var layerEl = document.getElementById('layer-' + nd.layerId);
+      if (layerEl) {
+        layerEl.classList.add('open');
+        // On mobile: dismiss tooltip and scroll to layer directly
+        if (window.innerWidth <= 960) {
+          tooltip.classList.remove('visible');
+          tooltipLocked = false;
+          if (activeNode) { activeNode.classList.remove('active'); activeNode = null; }
+          setTimeout(function() {
+            var top = layerEl.getBoundingClientRect().top + window.pageYOffset - 16;
+            window.scrollTo({ top: top, behavior: 'smooth' });
+          }, 80);
+        } else {
+          setTimeout(function(){
+            var top = layerEl.getBoundingClientRect().top + window.pageYOffset - 16;
+            window.scrollTo({ top: top, behavior: 'smooth' });
+          }, 100);
+        }
+      }
+    }
   });
 });
 
@@ -1040,6 +1139,465 @@ mo.observe(document.getElementById('layersList'),{childList:true,subtree:true});
 renderLayers();
 document.querySelector('.layer').classList.add('open');
 attachTickerClicks();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTO-DEMO MODE
+// A self-running product tour that simulates clicks, shows a fake cursor,
+// displays caption overlays, and can be paused / restarted at any time.
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── inject demo CSS ────────────────────────────────────────────────────────
+(function() {
+  var s = document.createElement('style');
+  s.textContent = `
+  /* Demo launch button */
+  #demoBtn {
+    position: fixed; bottom: 28px; right: 28px; z-index: 3000;
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, #a78bfa, #818cf8);
+    color: #fff; border: none; border-radius: 50px;
+    padding: 12px 22px; font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; box-shadow: 0 8px 32px rgba(167,139,250,.45);
+    transition: transform .2s, box-shadow .2s;
+  }
+  @media(max-width:960px){
+    #demoBtn{ bottom:16px; right:16px; padding:10px 16px; font-size:10px; }
+    #demoControls{ bottom:16px; right:16px; }
+    #demoCaption{ bottom:72px; font-size:13px; max-width:calc(100vw - 32px); left:16px; right:16px; transform:none; }
+  }
+  #demoBtn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(167,139,250,.6); }
+  #demoBtn .play-icon { font-size: 14px; }
+
+  /* Fake cursor */
+  #demoCursor {
+    position: fixed; z-index: 4000; pointer-events: none;
+    width: 22px; height: 22px;
+    transition: left .55s cubic-bezier(.4,0,.2,1), top .55s cubic-bezier(.4,0,.2,1);
+    opacity: 0; display: none;
+  }
+  #demoCursor svg { width: 22px; height: 22px; drop-shadow: 0 2px 8px #000; }
+  #demoCursor.click-anim::after {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(167,139,250,.5);
+    animation: ripple .4s ease-out forwards;
+  }
+  @keyframes ripple {
+    from { transform: scale(1); opacity: .8; }
+    to   { transform: scale(2.8); opacity: 0; }
+  }
+
+  /* Caption overlay */
+  #demoCaption {
+    position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+    z-index: 3500; pointer-events: none;
+    background: rgba(5,7,10,.88);
+    border: 1px solid rgba(167,139,250,.3);
+    border-radius: 8px; padding: 12px 22px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    color: #e8f0f8; text-align: center;
+    max-width: 520px; min-width: 280px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.6);
+    opacity: 0; transition: opacity .3s;
+    line-height: 1.5;
+  }
+  #demoCaption.visible { opacity: 1; }
+  #demoCaption .cap-step {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 2px; color: var(--c1); text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  /* Progress bar */
+  #demoProgress {
+    position: fixed; top: 0; left: 0; z-index: 3500;
+    height: 2px; background: linear-gradient(90deg, #a78bfa, #38bdf8);
+    width: 0%; transition: width .4s linear;
+    pointer-events: none; display: none;
+  }
+
+  /* Demo controls bar */
+  #demoControls {
+    position: fixed; bottom: 28px; right: 28px; z-index: 3000;
+    display: none; align-items: center; gap: 8px;
+  }
+  #demoControls button {
+    background: rgba(9,13,18,.92); border: 1px solid rgba(167,139,250,.35);
+    color: #a78bfa; border-radius: 6px; padding: 8px 16px;
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  #demoControls button:hover { background: rgba(167,139,250,.12); border-color: #a78bfa; }
+  #demoControls #pauseBtn { min-width: 84px; }
+
+  /* Highlight pulse on targeted element */
+  .demo-highlight {
+    outline: 2px solid rgba(167,139,250,.8) !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 4px rgba(167,139,250,.2) !important;
+    border-radius: 4px;
+  }
+  `;
+  document.head.appendChild(s);
+})();
+
+// ── inject demo DOM ────────────────────────────────────────────────────────
+var demoProgress = document.createElement('div'); demoProgress.id = 'demoProgress'; document.body.appendChild(demoProgress);
+
+var demoCursor = document.createElement('div'); demoCursor.id = 'demoCursor';
+demoCursor.innerHTML = '<svg viewBox="0 0 24 24" fill="white" stroke="#222" stroke-width="1"><path d="M4 2l16 10-7 2-4 7z"/></svg>';
+document.body.appendChild(demoCursor);
+
+var demoCaption = document.createElement('div'); demoCaption.id = 'demoCaption';
+demoCaption.innerHTML = '<div class="cap-step" id="capStep"></div><div id="capText"></div>';
+document.body.appendChild(demoCaption);
+
+var demoBtn = document.createElement('button'); demoBtn.id = 'demoBtn';
+demoBtn.innerHTML = '<span class="play-icon">▶</span> Watch Demo';
+document.body.appendChild(demoBtn);
+
+var demoControls = document.createElement('div'); demoControls.id = 'demoControls';
+demoControls.innerHTML = '<button id="pauseBtn">⏸ Pause</button><button id="restartBtn">↺ Restart</button><button id="stopBtn">✕ Exit</button>';
+document.body.appendChild(demoControls);
+
+// ── demo state ─────────────────────────────────────────────────────────────
+var demo = {
+  running: false, paused: false,
+  stepIndex: 0, timers: [], pauseResolve: null
+};
+
+// ── helpers ────────────────────────────────────────────────────────────────
+function demoWait(ms) {
+  return new Promise(function(resolve) {
+    if (demo.paused) {
+      demo.pauseResolve = function() { demoWait(ms).then(resolve); };
+      return;
+    }
+    var t = setTimeout(resolve, ms);
+    demo.timers.push(t);
+  });
+}
+
+function moveCursor(x, y) {
+  demoCursor.style.left = (x - 4) + 'px';
+  demoCursor.style.top  = (y - 4) + 'px';
+}
+
+function clickCursor() {
+  demoCursor.classList.remove('click-anim');
+  void demoCursor.offsetWidth;
+  demoCursor.classList.add('click-anim');
+  setTimeout(function(){ demoCursor.classList.remove('click-anim'); }, 500);
+}
+
+function setCaption(step, text) {
+  document.getElementById('capStep').textContent = step;
+  document.getElementById('capText').textContent = text;
+  demoCaption.classList.add('visible');
+}
+
+function hideCaption() { demoCaption.classList.remove('visible'); }
+
+function setProgress(pct) { demoProgress.style.width = pct + '%'; }
+
+function highlight(el) {
+  clearHighlights();
+  if (el) el.classList.add('demo-highlight');
+}
+function clearHighlights() {
+  document.querySelectorAll('.demo-highlight').forEach(function(e){ e.classList.remove('demo-highlight'); });
+}
+
+function getCenter(el) {
+  var r = el.getBoundingClientRect();
+  return { x: r.left + r.width/2, y: r.top + r.height/2 };
+}
+
+async function demoMoveTo(el, offsetX, offsetY) {
+  var c = getCenter(el);
+  moveCursor(c.x + (offsetX||0), c.y + (offsetY||0));
+  await demoWait(600);
+}
+
+async function demoClick(el) {
+  await demoMoveTo(el);
+  clickCursor();
+  el.click();
+  await demoWait(300);
+}
+
+function demoScroll(el) {
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ── demo script (sequence of steps) ───────────────────────────────────────
+var DEMO_STEPS = [
+
+  // 0 — Intro
+  async function() {
+    setCaption('Welcome', 'This is the AI Industry Supply Chain Map — 9 layers from silicon to capital, with 70+ companies.');
+    setProgress(5);
+    await demoWait(3200);
+  },
+
+  // 1 — Pan to brain diagram
+  async function() {
+    setCaption('Step 1 / 8 — The Brain', 'The left panel shows the AI stack as a neural brain diagram. Each node represents one layer of the industry.');
+    setProgress(12);
+    var brainPanel = document.querySelector('.brain-panel');
+    highlight(brainPanel);
+    demoScroll(brainPanel);
+    await demoWait(3000);
+  },
+
+  // 2 — Hover silicon node
+  async function() {
+    setCaption('Step 2 / 8 — Silicon Layer', 'Click any node to explore its layer. Starting with the foundation: Silicon & Compute — NVIDIA, AMD, TSMC.');
+    setProgress(24);
+    clearHighlights();
+    var node = document.querySelector('[data-node="silicon"]');
+    await demoMoveTo(node);
+    await demoWait(400);
+    clickCursor();
+    node.click();
+    await demoWait(2800);
+  },
+
+  // 3 — Foundation Models node
+  async function() {
+    setCaption('Step 3 / 8 — Foundation Models', 'The core intellectual layer. OpenAI, Anthropic, Google DeepMind, Meta — racing to train the most capable models.');
+    setProgress(36);
+    var node = document.querySelector('[data-node="models"]');
+    // dismiss current tooltip first
+    document.body.click();
+    await demoWait(400);
+    await demoMoveTo(node);
+    await demoWait(300);
+    clickCursor(); node.click();
+    await demoWait(2800);
+  },
+
+  // 4 — Training infra node
+  async function() {
+    setCaption('Step 4 / 8 — Training Infrastructure', 'Training a frontier model costs $50M–$500M. Azure, AWS, Google Cloud, and CoreWeave provide the GPU clusters to do it.');
+    setProgress(48);
+    var node = document.querySelector('[data-node="training"]');
+    document.body.click(); await demoWait(300);
+    await demoMoveTo(node);
+    await demoWait(300);
+    clickCursor(); node.click();
+    await demoWait(2800);
+  },
+
+  // 5 — Expand a layer panel and show suppliers
+  async function() {
+    setCaption('Step 5 / 8 — Layer Panels', 'Each layer expands into supplier cards with moat analysis. Let\'s open the Foundation Models layer.');
+    setProgress(60);
+    document.body.click(); await demoWait(400);
+    clearHighlights();
+    var layerEl = document.getElementById('layer-models');
+    demoScroll(layerEl);
+    await demoWait(600);
+    var hdr = layerEl.querySelector('.layer-hdr');
+    highlight(hdr);
+    await demoMoveTo(hdr);
+    await demoWait(300);
+    clickCursor();
+    layerEl.classList.add('open');
+    await demoWait(2200);
+  },
+
+  // 6 — Scroll through supplier cards
+  async function() {
+    setCaption('Step 6 / 8 — Supplier Cards', 'Each card shows the company\'s products, country, ticker, and key competitive moat — what makes them hard to displace.');
+    setProgress(72);
+    clearHighlights();
+    var cards = document.querySelectorAll('#layer-models .sc');
+    if (cards.length > 0) {
+      highlight(cards[0]);
+      demoScroll(cards[0]);
+      await demoWait(1200);
+      if (cards[1]) { highlight(cards[1]); await demoWait(900); }
+      if (cards[2]) { highlight(cards[2]); await demoWait(900); }
+    }
+    clearHighlights();
+    await demoWait(400);
+  },
+
+  // 7 — Click a ticker (GOOGL) to show stock card (simulated)
+  async function() {
+    setCaption('Step 7 / 8 — Stock Cards', 'Click any blue ticker badge to pull up a live stock card — price, 52W range, market cap, P/E, and a 3-month sparkline. Powered by Finnhub via a Cloudflare Worker.');
+    setProgress(84);
+    var layerEl = document.getElementById('layer-silicon');
+    layerEl.classList.add('open');
+    demoScroll(layerEl);
+    await demoWait(700);
+    // find NVDA ticker inside silicon layer
+    var tickers = layerEl.querySelectorAll('.sc-ticker:not(.pvt)');
+    if (tickers.length > 0) {
+      var ticker = tickers[0];
+      highlight(ticker);
+      await demoMoveTo(ticker);
+      await demoWait(400);
+      clickCursor();
+      // Show a mock stock card instead of real fetch (demo mode)
+      currentTicker = ticker.textContent.trim();
+      posStockCard(ticker.getBoundingClientRect().right, ticker.getBoundingClientRect().top);
+      skInner.innerHTML = [
+        '<div class="sk-top">',
+          '<div><div class="sk-company">NVIDIA Corporation</div>',
+          '<div class="sk-ticker-lbl">NVDA · NASDAQ</div></div>',
+          '<div><div class="sk-price">USD 875.40</div>',
+          '<div class="sk-change up">+12.30 (+1.43%)</div></div>',
+        '</div>',
+        '<div class="sk-chart-wrap"><canvas id="skCanvas"></canvas></div>',
+        '<div class="sk-stats">',
+          '<div class="sk-stat"><div class="sk-stat-lbl">52W High</div><div class="sk-stat-val">974.00</div></div>',
+          '<div class="sk-stat"><div class="sk-stat-lbl">52W Low</div><div class="sk-stat-val">462.00</div></div>',
+          '<div class="sk-stat"><div class="sk-stat-lbl">Mkt Cap</div><div class="sk-stat-val">$2.15T</div></div>',
+          '<div class="sk-stat"><div class="sk-stat-lbl">Volume</div><div class="sk-stat-val">42.1M</div></div>',
+          '<div class="sk-stat"><div class="sk-stat-lbl">P/E TTM</div><div class="sk-stat-val">68.4</div></div>',
+          '<div class="sk-stat"><div class="sk-stat-lbl">EPS</div><div class="sk-stat-val">12.80</div></div>',
+        '</div>',
+        '<div class="sk-footer"><span>Demo · <a href="https://finnhub.io" target="_blank" style="color:var(--c1);text-decoration:none">Finnhub</a> in production</span><span>US</span></div>'
+      ].join('');
+      stockCard.classList.add('visible');
+      // draw demo sparkline
+      requestAnimationFrame(function() {
+        var c = document.getElementById('skCanvas');
+        if (c) {
+          var mockPrices = [620,598,641,672,655,689,701,698,720,744,731,758,790,812,798,835,862,849,875];
+          drawSparkline(c, mockPrices, true);
+        }
+      });
+      await demoWait(3400);
+    }
+  },
+
+  // 8 — Region filter
+  async function() {
+    setCaption('Step 8 / 8 — Filter by Region', 'Use the region filters to focus on US, China, EU or UK players. The supply chain spans 10+ countries.');
+    setProgress(94);
+    clearHighlights();
+    stockCard.classList.remove('visible');
+    currentTicker = null;
+    var usBtn = document.querySelector('[data-region="US"]');
+    demoScroll(document.querySelector('.ctrl-bar'));
+    await demoWait(600);
+    highlight(usBtn);
+    await demoMoveTo(usBtn);
+    await demoWait(400);
+    clickCursor(); usBtn.click();
+    await demoWait(1400);
+    var cnBtn = document.querySelector('[data-region="CN"]');
+    highlight(cnBtn);
+    await demoMoveTo(cnBtn);
+    await demoWait(300);
+    clickCursor(); cnBtn.click();
+    await demoWait(1400);
+    // Reset to All
+    var allBtn = document.getElementById('filterAll');
+    highlight(allBtn);
+    await demoMoveTo(allBtn);
+    await demoWait(300);
+    clickCursor(); allBtn.click();
+    clearHighlights();
+    await demoWait(800);
+  },
+
+  // 9 — Outro
+  async function() {
+    setCaption('Demo Complete ✦', 'Explore the full map — 9 layers, 70+ companies, live stock data. Built with vanilla JS + Finnhub + Cloudflare Workers.');
+    setProgress(100);
+    await demoWait(3800);
+  },
+];
+
+// ── demo runner ────────────────────────────────────────────────────────────
+async function runDemo() {
+  for (var i = demo.stepIndex; i < DEMO_STEPS.length; i++) {
+    if (!demo.running) break;
+    demo.stepIndex = i;
+    await DEMO_STEPS[i]();
+    if (!demo.running) break;
+  }
+  if (demo.running) stopDemo();
+}
+
+function startDemo() {
+  demo.running = true; demo.paused = false; demo.stepIndex = 0;
+  demo.timers = [];
+
+  // Show cursor and progress
+  demoCursor.style.display = 'block';
+  demoCursor.style.opacity = '1';
+  demoProgress.style.display = 'block';
+  demoProgress.style.width = '0%';
+
+  // Swap button for controls
+  demoBtn.style.display = 'none';
+  demoControls.style.display = 'flex';
+
+  // Close any open tooltips / stock cards
+  tooltip.classList.remove('visible');
+  stockCard.classList.remove('visible');
+  tooltipLocked = false;
+  if (activeNode) { activeNode.classList.remove('active'); activeNode = null; }
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Move cursor to center to start
+  moveCursor(window.innerWidth / 2, window.innerHeight / 2);
+
+  runDemo();
+}
+
+function stopDemo() {
+  demo.running = false; demo.paused = false;
+  demo.timers.forEach(clearTimeout); demo.timers = [];
+
+  demoCursor.style.opacity = '0';
+  setTimeout(function(){ demoCursor.style.display = 'none'; }, 300);
+  demoProgress.style.display = 'none';
+  hideCaption();
+  clearHighlights();
+
+  // Reset stock/tooltip state
+  stockCard.classList.remove('visible');
+  tooltip.classList.remove('visible');
+  tooltipLocked = false;
+  if (activeNode) { activeNode.classList.remove('active'); activeNode = null; }
+  currentTicker = null;
+  document.getElementById('filterAll').click();
+
+  demoControls.style.display = 'none';
+  demoBtn.style.display = 'flex';
+  demoBtn.innerHTML = '<span class="play-icon">▶</span> Watch Demo';
+}
+
+function pauseDemo() {
+  if (!demo.running) return;
+  if (!demo.paused) {
+    demo.paused = true;
+    demo.timers.forEach(clearTimeout); demo.timers = [];
+    document.getElementById('pauseBtn').textContent = '▶ Resume';
+    setCaption('Paused', 'Click Resume to continue the walkthrough.');
+  } else {
+    demo.paused = false;
+    document.getElementById('pauseBtn').textContent = '⏸ Pause';
+    if (demo.pauseResolve) { var r = demo.pauseResolve; demo.pauseResolve = null; r(); }
+    else runDemo();
+  }
+}
+
+// ── wire controls ──────────────────────────────────────────────────────────
+demoBtn.addEventListener('click', startDemo);
+document.getElementById('pauseBtn').addEventListener('click', pauseDemo);
+document.getElementById('restartBtn').addEventListener('click', function(){ stopDemo(); setTimeout(startDemo, 400); });
+document.getElementById('stopBtn').addEventListener('click', stopDemo);
 </script>
 </body>
 </html>
